@@ -1,0 +1,7 @@
+{
+  "rewrites": [
+    { "source": "/api/coach", "destination": "/api/coach" },
+    { "source": "/api/brief", "destination": "/api/brief" },
+    { "source": "/(.*)", "destination": "/public/index.html" }
+  ]
+}
