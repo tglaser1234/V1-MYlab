@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>My Lab</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@400;500;600;700;800&family=Archivo:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#0f0d0b;--bg2:#161310;--bg3:#1e1a16;
+  --ink:#f0ece4;--ink2:#c8c0b4;--mid:#7a7268;--faint:#4a4440;
+  --border:rgba(240,236,228,0.07);--border2:rgba(240,236,228,0.14);
+  --glow:#e8521a;--glow-dim:rgba(232,82,26,0.1);
+  --amber:#c8843a;--amber-dim:rgba(200,132,58,0.1);
+  --warn:#d4784a;--warn-dim:rgba(212,120,74,0.1);
+  --narrow:'Archivo Narrow',sans-serif;--sans:'Archivo',sans-serif;--mono:'DM Mono',monospace;
+}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;}
+::-webkit-scrollbar{width:0;}
+input[type=range]{width:100%;-webkit-appearance:none;height:3px;border-radius:2px;background:var(--border2);outline:none;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--glow);cursor:pointer;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.2}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.fade-up{animation:fadeUp 0.3s ease both;}
+.fade-up-1{animation:fadeUp 0.3s ease 0.05s both;}
+.fade-up-2{animation:fadeUp 0.3s ease 0.1s both;}
+.fade-up-3{animation:fadeUp 0.3s ease 0.15s both;}
+
+.app{display:flex;flex-direction:column;height:100vh;max-width:430px;margin:0 auto;overflow:hidden;}
+.topbar{display:flex;justify-content:space-between;align-items:center;padding:14px 20px 10px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.wordmark{font-family:var(--narrow);font-size:16px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:#fff;}
+.live{display:flex;align-items:center;gap:5px;}
+.live-dot{width:5px;height:5px;border-radius:50%;background:var(--glow);animation:pulse 2s infinite;}
+.live-txt{font-family:var(--mono);font-size:10px;color:var(--glow);letter-spacing:0.06em;}
+.screens{flex:1;overflow:hidden;position:relative;}
+.screen{position:absolute;inset:0;overflow-y:auto;padding:20px;display:none;}
+.screen.active{display:block;animation:fadeUp 0.25s ease;}
+.bottomnav{display:flex;border-top:1px solid var(--border);flex-shrink:0;background:var(--bg);}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0 12px;cursor:pointer;border:none;background:none;}
+.nav-btn svg{width:18px;height:18px;fill:none;stroke:var(--faint);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;transition:stroke 0.2s;}
+.nav-btn span{font-family:var(--mono);font-size:9px;color:var(--faint);letter-spacing:0.06em;text-transform:uppercase;transition:color 0.2s;}
+.nav-btn.active svg{stroke:var(--glow);}
+.nav-btn.active span{color:var(--glow);}
+
+/* SETUP SCREEN */
+.setup-wrap{display:flex;flex-direction:column;justify-content:center;min-height:80vh;padding:0 4px;}
+.setup-title{font-family:var(--narrow);font-size:36px;font-weight:800;color:var(--ink);line-height:1.05;margin-bottom:8px;}
+.setup-sub{font-size:14px;color:var(--mid);line-height:1.65;margin-bottom:32px;}
+.setup-label{font-family:var(--mono);font-size:10px;color:var(--mid);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:8px;}
+.setup-input{width:100%;background:var(--bg2);border:1px solid var(--border2);border-radius:8px;padding:12px 16px;font-size:14px;color:var(--ink);font-family:var(--mono);outline:none;margin-bottom:20px;}
+.setup-input:focus{border-color:rgba(232,82,26,0.4);}
+.setup-btn{width:100%;padding:14px;background:var(--glow);border:none;border-radius:8px;font-family:var(--narrow);font-size:16px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--bg);cursor:pointer;margin-bottom:12px;}
+.setup-hint{font-size:12px;color:var(--faint);line-height:1.6;text-align:center;}
+.setup-hint a{color:var(--mid);}
+.setup-error{background:var(--warn-dim);border:1px solid rgba(212,120,74,0.3);border-radius:8px;padding:12px 14px;font-size:13px;color:var(--warn);line-height:1.5;margin-bottom:16px;}
+
+/* SHARED */
+.page-time{font-family:var(--mono);font-size:11px;color:var(--ink);margin-bottom:18px;letter-spacing:0.04em;}
+.rule{height:1px;background:var(--border);margin:16px 0;}
+.sec-label{font-family:var(--mono);font-size:9px;color:var(--mid);letter-spacing:0.16em;text-transform:uppercase;margin-bottom:10px;}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:13px 15px;margin-bottom:8px;}
+.coach-block{background:var(--bg2);border:1px solid var(--border2);border-left:2px solid var(--glow);border-radius:0 10px 10px 0;padding:13px 15px;margin-bottom:14px;}
+.coach-from{font-family:var(--mono);font-size:9px;color:var(--glow);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:5px;display:flex;align-items:center;gap:5px;}
+.coach-dot{width:5px;height:5px;border-radius:50%;background:var(--glow);animation:pulse 2s infinite;}
+.tag{display:inline-block;font-family:var(--mono);font-size:9px;letter-spacing:0.07em;text-transform:uppercase;padding:2px 8px;border-radius:3px;border:1px solid;margin-top:6px;}
+
+/* LOADING STATE */
+.loading-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:60vh;gap:12px;}
+.spinner{width:24px;height:24px;border:2px solid var(--border2);border-top-color:var(--glow);border-radius:50%;animation:spin 0.8s linear infinite;}
+
+/* BRIEF */
+.brief-hero{display:flex;align-items:flex-start;gap:14px;margin-bottom:6px;}
+.index-block{flex:1;}
+.index-eye{font-family:var(--mono);font-size:9px;color:var(--mid);letter-spacing:0.14em;text-transform:uppercase;margin-bottom:6px;}
+.index-num{font-family:var(--narrow);font-size:144px;font-weight:800;color:var(--ink);line-height:0.78;letter-spacing:-6px;}
+.index-delta{font-family:var(--mono);font-size:16px;color:var(--mid);margin-top:10px;letter-spacing:0.02em;}
+.state-ladder{display:flex;flex-direction:column;gap:6px;padding-top:18px;}
+.state-rung{font-family:var(--narrow);font-size:14px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;line-height:1;opacity:0.32;}
+.state-rung.active{font-size:17px;opacity:1;}
+.brief-actions{display:flex;flex-direction:column;gap:8px;padding-top:8px;}
+.action-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:90px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:18px 10px;cursor:pointer;}
+.action-btn svg{width:20px;height:20px;fill:none;stroke:var(--mid);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;}
+.action-btn span{font-family:var(--narrow);font-size:13px;font-weight:600;color:var(--mid);letter-spacing:0.04em;text-transform:uppercase;}
+.action-btn.pending{border-color:rgba(212,120,74,0.35);background:var(--warn-dim);}
+.action-btn.pending svg{stroke:var(--warn);}
+.action-btn.pending span{color:var(--warn);}
+.pending-lbl{font-family:var(--mono);font-size:9px;color:var(--warn);opacity:0.7;}
+.metric-cards{display:flex;flex-direction:column;gap:8px;margin-bottom:14px;}
+.metric-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.metric-half{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:13px 12px;}
+.mc-label{font-family:var(--mono);font-size:9px;color:var(--mid);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:8px;}
+.mc-sub{font-family:var(--mono);font-size:10px;color:var(--faint);line-height:1.4;margin-top:4px;}
+.ring-wrap{position:relative;display:flex;align-items:center;justify-content:center;margin:4px 0;}
+.ring-wrap svg{display:block;}
+.ring-num{position:absolute;font-family:var(--narrow);font-size:30px;font-weight:800;line-height:1;letter-spacing:-1px;}
+.battery-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:13px 15px;}
+.battery-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;}
+.battery-val{font-family:var(--narrow);font-size:32px;font-weight:800;line-height:1;letter-spacing:-1px;}
+.battery-bar-wrap{display:flex;align-items:center;gap:3px;margin-bottom:6px;}
+.battery-track{flex:1;height:10px;background:var(--border2);border-radius:3px;overflow:hidden;}
+.battery-fill{height:100%;border-radius:2px;transition:width 1s ease;}
+.battery-tip{width:4px;height:6px;background:var(--border2);border-radius:0 2px 2px 0;flex-shrink:0;}
+.battery-sub{font-family:var(--mono);font-size:11px;color:var(--faint);}
+.cmd-hdr{font-family:var(--mono);font-size:9px;color:var(--mid);letter-spacing:0.14em;text-transform:uppercase;margin-bottom:8px;}
+.cmd{border-top:1px solid var(--border);padding:12px 0;display:flex;gap:12px;}
+.cmd:last-of-type{border-bottom:1px solid var(--border);margin-bottom:14px;}
+.cmd-n-block{display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0;width:36px;}
+.cmd-n{font-family:var(--mono);font-size:10px;color:var(--faint);}
+.cmd-src{font-family:var(--mono);font-size:8px;letter-spacing:0.05em;text-transform:uppercase;padding:2px 5px;border-radius:3px;border:1px solid;background:var(--glow-dim);color:var(--glow);border-color:rgba(232,82,26,0.2);}
+.cmd-t{font-family:var(--narrow);font-size:15px;font-weight:600;text-transform:uppercase;letter-spacing:0.02em;color:var(--ink);margin-bottom:3px;line-height:1.1;}
+.cmd-d{font-size:12px;color:var(--mid);line-height:1.55;}
+
+/* CHECK-IN */
+.ci-progress{display:flex;gap:4px;margin-bottom:22px;}
+.pip{flex:1;height:2px;background:var(--border2);border-radius:2px;transition:background 0.3s;}
+.pip.done{background:var(--glow);}
+.pip.cur{background:rgba(232,82,26,0.35);}
+.step{display:none;}
+.step.active{display:block;animation:fadeUp 0.3s ease;}
+.step-eye{font-family:var(--mono);font-size:9px;color:var(--mid);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:8px;}
+.step-q{font-family:var(--narrow);font-size:24px;font-weight:700;color:var(--ink);line-height:1.15;margin-bottom:6px;}
+.step-sub{font-size:12px;color:var(--mid);line-height:1.55;margin-bottom:20px;}
+.opts{display:flex;flex-direction:column;gap:8px;margin-bottom:18px;}
+.opt{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:12px 14px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;transition:all 0.15s;}
+.opt.sel{background:var(--glow-dim);border-color:rgba(232,82,26,0.3);}
+.opt-lbl{font-family:var(--narrow);font-size:14px;font-weight:600;color:var(--ink);}
+.opt-sub{font-size:11px;color:var(--mid);margin-top:2px;}
+.opt-ck{width:18px;height:18px;border-radius:50%;border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all 0.15s;}
+.opt.sel .opt-ck{background:var(--glow);border-color:var(--glow);}
+.tap-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px;}
+.tap{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:13px 8px;text-align:center;cursor:pointer;transition:all 0.15s;}
+.tap.sel{background:var(--glow-dim);border-color:rgba(232,82,26,0.3);}
+.tap-lbl{font-family:var(--narrow);font-size:13px;font-weight:600;color:var(--ink);}
+.tap-sub{font-size:10px;color:var(--mid);margin-top:2px;line-height:1.3;}
+.sl-wrap{margin-bottom:18px;}
+.sl-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.sl-lbl{font-size:12px;color:var(--mid);}
+.sl-val{font-family:var(--mono);font-size:18px;font-weight:500;color:var(--glow);}
+.sl-ends{display:flex;justify-content:space-between;margin-top:4px;}
+.sl-end{font-family:var(--mono);font-size:9px;color:var(--faint);}
+.tog-list{display:flex;flex-direction:column;gap:7px;margin-bottom:18px;}
+.tog{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:11px 14px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;transition:all 0.15s;}
+.tog.on{border-color:rgba(232,82,26,0.2);}
+.tog-name{font-family:var(--narrow);font-size:14px;font-weight:600;color:var(--ink);}
+.tog-dose{font-size:11px;color:var(--mid);margin-top:1px;}
+.tog-pill{font-family:var(--mono);font-size:9px;padding:3px 10px;border-radius:20px;border:1px solid var(--border2);color:var(--mid);transition:all 0.15s;}
+.tog.on .tog-pill{background:var(--glow-dim);border-color:rgba(232,82,26,0.25);color:var(--glow);}
+.ctx-area{width:100%;background:var(--bg2);border:1px solid var(--border2);border-radius:8px;padding:12px 14px;font-size:13px;color:var(--ink);font-family:var(--sans);resize:none;height:100px;margin-bottom:18px;outline:none;}
+.next-btn{width:100%;padding:13px;background:var(--glow);border:none;border-radius:8px;font-family:var(--narrow);font-size:15px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--bg);cursor:pointer;}
+.skip-lnk{display:block;text-align:center;font-family:var(--mono);font-size:10px;color:var(--faint);margin-top:10px;cursor:pointer;}
+.done-block{text-align:center;padding:16px 0;}
+.done-num{font-family:var(--narrow);font-size:80px;font-weight:800;color:var(--glow);line-height:1;margin-bottom:4px;}
+.done-lbl{font-family:var(--mono);font-size:10px;color:var(--mid);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:18px;}
+
+/* COACH CHAT */
+.chat-wrap{display:flex;flex-direction:column;height:100%;padding:20px 20px 0;}
+.chat-msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-bottom:12px;}
+.msg-coach{background:var(--bg2);border:1px solid var(--border);border-radius:3px 10px 10px 10px;padding:12px 14px;}
+.msg-coach p{font-size:13px;color:var(--ink2);line-height:1.62;}
+.msg-user{background:var(--bg3);border:1px solid var(--border2);border-radius:10px 10px 3px 10px;padding:10px 14px;margin-left:28px;}
+.msg-user p{font-size:13px;color:var(--ink);line-height:1.5;}
+.chat-input-row{display:flex;gap:8px;align-items:center;background:var(--bg);padding:8px 0 20px;}
+.chat-input{flex:1;background:var(--bg2);border:1px solid var(--border2);border-radius:6px;padding:10px 14px;font-size:12px;color:var(--ink);font-family:var(--sans);outline:none;}
+.chat-send{width:36px;height:36px;background:var(--glow);border:none;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;}
+.thinking{font-size:13px;color:var(--mid);padding:12px 14px;background:var(--bg2);border:1px solid var(--border);border-radius:3px 10px 10px 10px;animation:pulse 1.4s ease infinite;}
+
+/* HEALTH */
+.health-hero{display:flex;align-items:flex-start;gap:14px;margin-bottom:6px;}
+.health-grade{font-family:var(--narrow);font-size:120px;font-weight:800;color:var(--ink);line-height:0.78;letter-spacing:-4px;}
+.health-state{font-family:var(--narrow);font-size:24px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;margin-top:8px;}
+.health-delta{font-family:var(--mono);font-size:14px;color:var(--mid);margin-top:6px;}
+.hps-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;}
+.hps-lbl{font-family:var(--narrow);font-size:14px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--mid);flex-shrink:0;}
+.hps-val{font-family:var(--narrow);font-size:36px;font-weight:800;letter-spacing:-1px;line-height:1;}
+.view-toggle{display:flex;background:var(--bg2);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:16px;}
+.vtog{flex:1;padding:10px 0;background:none;border:none;font-family:var(--narrow);font-size:13px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--mid);cursor:pointer;transition:all 0.2s;text-align:center;}
+.vtog.active{background:var(--bg3);color:var(--glow);}
+.vp{display:none;}
+.vp.active{display:block;}
+.trend-tabs{display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:14px;}
+.ttab{flex:1;padding:8px 0;background:none;border:none;font-family:var(--mono);font-size:10px;color:var(--mid);letter-spacing:0.06em;text-transform:uppercase;cursor:pointer;transition:all 0.2s;text-align:center;}
+.ttab.active{background:var(--bg3);color:var(--glow);}
+.bars{display:flex;gap:4px;align-items:flex-end;height:80px;margin-bottom:6px;}
+.bcol{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;}
+.bbar{width:100%;border-radius:2px 2px 0 0;}
+.bnum{font-family:var(--mono);font-size:8px;}
+.rings-row{display:flex;justify-content:space-around;margin-bottom:14px;}
+.ring-item{display:flex;flex-direction:column;align-items:center;gap:5px;}
+.ring-item svg{transform:rotate(-90deg);}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:14px;}
+.stat-cell{background:var(--bg2);padding:12px;}
+.stat-val{font-family:var(--narrow);font-size:20px;font-weight:700;line-height:1;margin-bottom:2px;}
+.stat-lbl{font-size:11px;color:var(--mid);}
+.stat-sub{font-family:var(--mono);font-size:9px;margin-top:3px;}
+.htabs{display:flex;gap:6px;margin-bottom:14px;overflow-x:auto;padding-bottom:2px;}
+.htab{flex-shrink:0;padding:6px 13px;background:var(--bg2);border:1px solid var(--border);border-radius:20px;font-family:var(--mono);font-size:10px;color:var(--mid);cursor:pointer;white-space:nowrap;}
+.htab.active{background:var(--glow-dim);border-color:rgba(232,82,26,0.26);color:var(--glow);}
+.hpanel{display:none;}
+.hpanel.active{display:block;}
+.marker-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:13px 15px;margin-bottom:8px;}
+.marker-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;}
+.marker-name{font-family:var(--narrow);font-size:15px;font-weight:600;color:var(--ink);}
+.marker-status{font-family:var(--mono);font-size:9px;padding:3px 8px;border-radius:3px;border:1px solid;margin-top:4px;display:inline-block;}
+.marker-val-num{font-family:var(--mono);font-size:20px;font-weight:500;}
+.marker-unit{font-family:var(--mono);font-size:10px;color:var(--mid);}
+.mbar-wrap{height:4px;background:var(--border2);border-radius:2px;margin-bottom:5px;position:relative;}
+.mbar-fill{height:100%;border-radius:2px;position:absolute;left:0;top:0;}
+.mrange{display:flex;justify-content:space-between;}
+.mrange span{font-family:var(--mono);font-size:9px;color:var(--faint);}
+.marker-insight{font-size:11px;color:var(--mid);line-height:1.5;margin-top:7px;padding-top:8px;border-top:1px solid var(--border);}
+
+/* DEBRIEF */
+.debrief-hero{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px;}
+.debrief-title{font-family:var(--narrow);font-size:32px;font-weight:800;color:var(--ink);line-height:1.05;margin-bottom:10px;}
+.debrief-index-lbl{font-family:var(--narrow);font-size:16px;font-weight:700;color:var(--ink);margin-bottom:4px;}
+.debrief-delta{font-family:var(--mono);font-size:13px;color:#4ade80;letter-spacing:0.02em;}
+.debrief-num{font-family:var(--narrow);font-size:112px;font-weight:800;color:var(--glow);line-height:0.82;letter-spacing:-4px;flex-shrink:0;}
+.debrief-body{font-size:14px;color:var(--ink2);line-height:1.75;margin-bottom:16px;}
+.wins{display:flex;flex-direction:column;gap:7px;margin-bottom:14px;}
+.win{display:flex;gap:10px;align-items:flex-start;padding:10px 13px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;}
+.win-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:5px;}
+.win-txt{font-size:13px;color:var(--ink2);line-height:1.5;}
+.priority-block{background:var(--bg2);border:1px solid var(--border2);border-left:2px solid var(--amber);border-radius:0 10px 10px 0;padding:14px 16px;margin-bottom:14px;}
+.priority-lbl{font-family:var(--mono);font-size:9px;color:var(--amber);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:5px;}
+.priority-txt{font-size:14px;color:var(--ink);line-height:1.6;}
+.share-btn{width:100%;padding:13px;background:none;border:1px solid var(--border2);border-radius:8px;font-family:var(--narrow);font-size:14px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--mid);cursor:pointer;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="wordmark">MY LAB</div>
+    <div class="live">
+      <div class="live-dot"></div>
+      <span class="live-txt" id="liveTime">Live</span>
+    </div>
+  </div>
+
+  <!-- SCREENS -->
+  <div class="screens">
+
+
+
+    <!-- BRIEF -->
+    <div class="screen" id="s-brief">
+      <div class="page-time" id="briefDate">Loading...</div>
+      <div id="brief-loading" class="loading-state">
+        <div class="spinner"></div>
+        <div style="font-family:var(--mono);font-size:11px;color:var(--mid);">Pulling your data...</div>
+      </div>
+      <div id="brief-content" style="display:none;">
+        <div class="brief-hero fade-up">
+          <div class="index-block">
+            <div class="index-eye">Performance index</div>
+            <div style="display:flex;align-items:flex-start;gap:12px;">
+              <div class="index-num" id="piNum">--</div>
+              <div class="state-ladder" id="stateLadder"></div>
+            </div>
+            <div class="index-delta" id="indexDelta"></div>
+          </div>
+          <div class="brief-actions">
+            <div class="action-btn pending" id="checkinBtn" onclick="goTo('checkin')">
+              <svg viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+              <span>Check in</span>
+              <div class="pending-lbl" id="checkinPendingLbl">Pending</div>
+            </div>
+            <div class="action-btn" onclick="goTo('coach')">
+              <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              <span>My Coach</span>
+            </div>
+          </div>
+        </div>
+        <div class="rule"></div>
+        <div class="metric-cards fade-up-2">
+          <div class="battery-card" id="batteryCard">
+            <div class="battery-top">
+              <div class="mc-label">Today's battery</div>
+              <div class="battery-val" id="batteryVal">--<span style="font-size:16px;font-weight:600">%</span></div>
+            </div>
+            <div class="battery-bar-wrap">
+              <div class="battery-track"><div class="battery-fill" id="batteryFill" style="width:0%"></div></div>
+              <div class="battery-tip"></div>
+            </div>
+            <div class="battery-sub" id="batterySub"></div>
+          </div>
+          <div class="metric-pair">
+            <div class="metric-half">
+              <div class="mc-label">Sleep</div>
+              <div class="ring-wrap">
+                <svg id="sleepRingSvg" width="80" height="80" viewBox="0 0 80 80" style="transform:rotate(-90deg)">
+                  <circle cx="40" cy="40" r="33" fill="none" stroke="rgba(240,236,228,0.07)" stroke-width="5"/>
+                  <circle id="sleepRing" cx="40" cy="40" r="33" fill="none" stroke="#a3e635" stroke-width="5" stroke-dasharray="0 207" stroke-linecap="round"/>
+                </svg>
+                <div class="ring-num" id="sleepNum" style="color:#a3e635">--</div>
+              </div>
+              <div class="mc-sub" id="sleepSub"></div>
+            </div>
+            <div class="metric-half">
+              <div class="mc-label">Recovery</div>
+              <div class="ring-wrap">
+                <svg width="80" height="80" viewBox="0 0 80 80" style="transform:rotate(-90deg)">
+                  <circle cx="40" cy="40" r="33" fill="none" stroke="rgba(240,236,228,0.07)" stroke-width="5"/>
+                  <circle id="recoveryRing" cx="40" cy="40" r="33" fill="none" stroke="#4ade80" stroke-width="5" stroke-dasharray="0 207" stroke-linecap="round"/>
+                </svg>
+                <div class="ring-num" id="recoveryNum" style="color:#4ade80">--</div>
+              </div>
+              <div class="mc-sub" id="recoverySub"></div>
+            </div>
+          </div>
+        </div>
+        <div class="coach-block fade-up-3">
+          <div class="coach-from"><div class="coach-dot"></div>My Coach</div>
+          <p id="coachMessage" style="font-size:13px;color:var(--ink2);line-height:1.62;"></p>
+        </div>
+        <div class="cmd-hdr">Today's commands</div>
+        <div id="commandsList"></div>
+      </div>
+    </div>
+
+    <!-- CHECK-IN -->
+    <div class="screen" id="s-checkin">
+      <div class="ci-progress" id="ciProgress"></div>
+      <div class="step active" id="ci-0">
+        <div class="step-eye">01 of 06 · Mind</div>
+        <div class="step-q">How sharp were you today?</div>
+        <div class="step-sub">Most important data point My Coach gets. Be honest.</div>
+        <div class="opts">
+          <div class="opt" onclick="selOpt(this)"><div><div class="opt-lbl">In the zone</div><div class="opt-sub">Deep focus, high output, clear decisions</div></div><div class="opt-ck"><svg style="display:none;width:10px;height:10px;" viewBox="0 0 10 10" fill="none" stroke="#0f0d0b" stroke-width="2" stroke-linecap="round"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></div></div>
+          <div class="opt" onclick="selOpt(this)"><div><div class="opt-lbl">Functional</div><div class="opt-sub">Got through it, not peak but not bad</div></div><div class="opt-ck"><svg style="display:none;width:10px;height:10px;" viewBox="0 0 10 10" fill="none" stroke="#0f0d0b" stroke-width="2" stroke-linecap="round"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></div></div>
+          <div class="opt" onclick="selOpt(this)"><div><div class="opt-lbl">Foggy</div><div class="opt-sub">Scattered, slow, hard to lock in</div></div><div class="opt-ck"><svg style="display:none;width:10px;height:10px;" viewBox="0 0 10 10" fill="none" stroke="#0f0d0b" stroke-width="2" stroke-linecap="round"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></div></div>
+        </div>
+        <button class="next-btn" onclick="ciNext(0,{focus:selVal(0)})">Next →</button>
+        <div class="skip-lnk" onclick="ciNext(0,{})">Skip</div>
+      </div>
+      <div class="step" id="ci-1">
+        <div class="step-eye">02 of 06 · Energy</div>
+        <div class="step-q">Energy & mood today.</div>
+        <div class="step-sub">Two sliders. Five seconds.</div>
+        <div class="sl-wrap"><div class="sl-row"><span class="sl-lbl">Energy</span><span class="sl-val" id="sv-energy">7</span></div><input type="range" min="1" max="10" value="7" step="1" oninput="document.getElementById('sv-energy').textContent=this.value"><div class="sl-ends"><span class="sl-end">Crashed</span><span class="sl-end">All day fuel</span></div></div>
+        <div class="sl-wrap"><div class="sl-row"><span class="sl-lbl">Mood</span><span class="sl-val" id="sv-mood">7</span></div><input type="range" min="1" max="10" value="7" step="1" oninput="document.getElementById('sv-mood').textContent=this.value"><div class="sl-ends"><span class="sl-end">Low</span><span class="sl-end">Excellent</span></div></div>
+        <button class="next-btn" onclick="ciNext(1,{energy:+document.getElementById('sv-energy').textContent,mood:+document.getElementById('sv-mood').textContent})">Next →</button>
+        <div class="skip-lnk" onclick="ciNext(1,{})">Skip</div>
+      </div>
+      <div class="step" id="ci-2">
+        <div class="step-eye">03 of 06 · Training</div>
+        <div class="step-q">Did you train today?</div>
+        <div class="step-sub">Tap type. Set effort. Done.</div>
+        <div class="tap-grid">
+          <div class="tap" onclick="selTap(this,'train')"><div class="tap-lbl">Strength</div></div>
+          <div class="tap" onclick="selTap(this,'train')"><div class="tap-lbl">Cardio</div></div>
+          <div class="tap" onclick="selTap(this,'train')"><div class="tap-lbl">Mobility</div></div>
+          <div class="tap" onclick="selTap(this,'train')"><div class="tap-lbl">HIIT</div></div>
+          <div class="tap" onclick="selTap(this,'train')"><div class="tap-lbl">Cycle</div></div>
+          <div class="tap" onclick="selTap(this,'train')"><div class="tap-lbl">Rest day</div></div>
+        </div>
+        <div class="sl-wrap"><div class="sl-row"><span class="sl-lbl">Effort</span><span class="sl-val" id="sv-effort">7</span></div><input type="range" min="1" max="10" value="7" step="1" oninput="document.getElementById('sv-effort').textContent=this.value"><div class="sl-ends"><span class="sl-end">Easy</span><span class="sl-end">Max</span></div></div>
+        <button class="next-btn" onclick="ciNext(2,{trainingType:tapVal('train'),effort:+document.getElementById('sv-effort').textContent})">Next →</button>
+        <div class="skip-lnk" onclick="ciNext(2,{})">Skip</div>
+      </div>
+      <div class="step" id="ci-3">
+        <div class="step-eye">04 of 06 · Fuel</div>
+        <div class="step-q">How well did you fuel?</div>
+        <div class="step-sub">No calorie counting. Honest grade only.</div>
+        <div class="tap-grid">
+          <div class="tap" onclick="selTap(this,'fuel')"><div class="tap-lbl">Under</div><div class="tap-sub">Skipped, low quality</div></div>
+          <div class="tap" onclick="selTap(this,'fuel')"><div class="tap-lbl">On point</div><div class="tap-sub">Hit targets</div></div>
+          <div class="tap" onclick="selTap(this,'fuel')"><div class="tap-lbl">Over</div><div class="tap-sub">Too much</div></div>
+        </div>
+        <div class="sl-wrap"><div class="sl-row"><span class="sl-lbl">Hydration</span><span class="sl-val" id="sv-hyd">2.5<span style="font-size:11px;color:var(--mid)">L</span></span></div><input type="range" min="0" max="5" value="2.5" step="0.5" oninput="document.getElementById('sv-hyd').innerHTML=this.value+'<span style=\'font-size:11px;color:var(--mid)\'>L</span>'"><div class="sl-ends"><span class="sl-end">0L</span><span class="sl-end">5L</span></div></div>
+        <button class="next-btn" onclick="ciNext(3,{fuelGrade:tapVal('fuel'),hydration:parseFloat(document.getElementById('sv-hyd').textContent)})">Next →</button>
+        <div class="skip-lnk" onclick="ciNext(3,{})">Skip</div>
+      </div>
+      <div class="step" id="ci-4">
+        <div class="step-eye">05 of 06 · Stack</div>
+        <div class="step-q">Stack check.</div>
+        <div class="step-sub">Tap what you took. My Coach tracks consistency.</div>
+        <div class="tog-list">
+          <div class="tog on" onclick="this.classList.toggle('on')"><div><div class="tog-name">Morning stack</div><div class="tog-dose">Creatine 5g · Omega-3 2g · Vit D 4000IU</div></div><div class="tog-pill">Taken</div></div>
+          <div class="tog on" onclick="this.classList.toggle('on')"><div><div class="tog-name">Pre-workout</div><div class="tog-dose">2 scoops · 200mg caffeine</div></div><div class="tog-pill">Taken</div></div>
+          <div class="tog" onclick="this.classList.toggle('on')"><div><div class="tog-name">Magnesium glycinate</div><div class="tog-dose">400mg · Before bed</div></div><div class="tog-pill">Skipped</div></div>
+          <div class="tog on" onclick="this.classList.toggle('on')"><div><div class="tog-name">Protein</div><div class="tog-dose">2 shakes · ~50g total</div></div><div class="tog-pill">Taken</div></div>
+        </div>
+        <button class="next-btn" onclick="ciNext(4,{supplements:[...document.querySelectorAll('#ci-4 .tog.on')].map(t=>t.querySelector('.tog-name').textContent)})">Next →</button>
+        <div class="skip-lnk" onclick="ciNext(4,{})">Skip</div>
+      </div>
+      <div class="step" id="ci-5">
+        <div class="step-eye">06 of 06 · Context</div>
+        <div class="step-q">Anything My Coach should know?</div>
+        <div class="step-sub">Stress, missed meals, a rough call — context the sensors can't see.</div>
+        <textarea class="ctx-area" id="ctxNote" placeholder="Type anything..."></textarea>
+        <button class="next-btn" onclick="ciNext(5,{context:document.getElementById('ctxNote').value})">Send to My Coach →</button>
+        <div class="skip-lnk" onclick="ciNext(5,{})">Finish without note</div>
+      </div>
+      <div class="step" id="ci-done">
+        <div class="done-block">
+          <div class="done-num">Done</div>
+          <div class="done-lbl" id="ciDayLbl">Check-in complete</div>
+          <div class="coach-block" id="ciInsight" style="text-align:left;">
+            <div class="coach-from"><div class="coach-dot"></div>My Coach</div>
+            <p style="font-size:13px;color:var(--ink2);line-height:1.65;" id="ciInsightTxt">Analysing your check-in...</p>
+          </div>
+          <button class="next-btn" onclick="goTo('brief')">Back to brief</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MY COACH -->
+    <div class="screen" id="s-coach" style="padding:0;">
+      <div class="chat-wrap">
+        <div style="font-family:var(--mono);font-size:11px;color:var(--ink);margin-bottom:18px;letter-spacing:0.04em;">My Coach · Active</div>
+        <div class="chat-msgs" id="chatMsgs"></div>
+        <div class="chat-input-row">
+          <input class="chat-input" id="chatInput" placeholder="Ask My Coach anything..." onkeydown="if(event.key==='Enter')sendChat()">
+          <button class="chat-send" onclick="sendChat()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="var(--bg)"><path d="M22 2L11 13"/><path d="M22 2L15 22 11 13 2 9l20-7z"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HEALTH -->
+    <div class="screen" id="s-health">
+      <div class="page-time">Health overview</div>
+      <div class="health-hero">
+        <div style="flex:1;">
+          <div style="font-family:var(--mono);font-size:9px;color:var(--mid);letter-spacing:0.14em;text-transform:uppercase;margin-bottom:6px;">Overall health rating</div>
+          <div class="health-grade">B+</div>
+          <div class="health-state" style="color:#a3e635;">Strong</div>
+          <div class="health-delta"><span style="color:#4ade80;">↑ +4pts</span> · 2 gaps to close</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:2px;padding-top:8px;">
+          <div class="hps-row"><span class="hps-lbl">Recovery</span><span class="hps-val" style="color:#4ade80;">92</span></div>
+          <div class="hps-row"><span class="hps-lbl">Sleep</span><span class="hps-val" style="color:#a3e635;">84</span></div>
+          <div class="hps-row"><span class="hps-lbl">Focus</span><span class="hps-val" style="color:#fb923c;">72</span></div>
+          <div class="hps-row"><span class="hps-lbl">Blood</span><span class="hps-val" style="color:#ea580c;">51</span></div>
+        </div>
+      </div>
+      <div class="rule"></div>
+      <div style="background:var(--bg2);border:1px solid var(--border2);border-left:2px solid var(--warn);border-radius:0 10px 10px 0;padding:13px 15px;margin-bottom:14px;">
+        <div style="font-family:var(--mono);font-size:9px;color:var(--warn);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:5px;display:flex;align-items:center;gap:5px;"><div style="width:5px;height:5px;border-radius:50%;background:var(--warn);animation:pulse 2s infinite;"></div>My Coach · Priority</div>
+        <div style="font-size:13px;color:var(--ink2);line-height:1.6;">Ferritin at <strong style="color:var(--ink);font-weight:500;">18 ng/mL</strong> is your biggest drag. Fixing this single gap moves your rating from B+ to A−. Iron + vitamin C at breakfast, every morning.</div>
+      </div>
+      <div class="view-toggle">
+        <button class="vtog active" onclick="selView(this,'tv')">Trends</button>
+        <button class="vtog" onclick="selView(this,'dv')">Health data</button>
+      </div>
+      <div class="vp active" id="tv">
+        <div class="trend-tabs">
+          <button class="ttab active" onclick="selTTab(this)">Index</button>
+          <button class="ttab" onclick="selTTab(this)">HRV</button>
+          <button class="ttab" onclick="selTTab(this)">Sleep</button>
+          <button class="ttab" onclick="selTTab(this)">Focus</button>
+        </div>
+        <div class="bars" id="trendBars"></div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:14px;" id="trendDays"></div>
+        <div class="rings-row">
+          <div class="ring-item"><svg width="62" height="62" viewBox="0 0 62 62"><circle cx="31" cy="31" r="25" fill="none" stroke="rgba(232,82,26,0.1)" stroke-width="5"/><circle cx="31" cy="31" r="25" fill="none" stroke="#4ade80" stroke-width="5" stroke-dasharray="145 157" stroke-linecap="round"/></svg><span style="font-family:var(--narrow);font-size:15px;font-weight:600;color:#4ade80;">92</span><span style="font-family:var(--mono);font-size:9px;color:var(--mid);text-transform:uppercase;letter-spacing:0.06em;">Recovery</span></div>
+          <div class="ring-item"><svg width="62" height="62" viewBox="0 0 62 62"><circle cx="31" cy="31" r="25" fill="none" stroke="rgba(232,82,26,0.1)" stroke-width="5"/><circle cx="31" cy="31" r="25" fill="none" stroke="#a3e635" stroke-width="5" stroke-dasharray="133 157" stroke-linecap="round"/></svg><span style="font-family:var(--narrow);font-size:15px;font-weight:600;color:#a3e635;">85</span><span style="font-family:var(--mono);font-size:9px;color:var(--mid);text-transform:uppercase;letter-spacing:0.06em;">Sleep</span></div>
+          <div class="ring-item"><svg width="62" height="62" viewBox="0 0 62 62"><circle cx="31" cy="31" r="25" fill="none" stroke="rgba(200,132,58,0.15)" stroke-width="5"/><circle cx="31" cy="31" r="25" fill="none" stroke="#c8843a" stroke-width="5" stroke-dasharray="107 157" stroke-linecap="round"/></svg><span style="font-family:var(--narrow);font-size:15px;font-weight:600;color:#c8843a;">68</span><span style="font-family:var(--mono);font-size:9px;color:var(--mid);text-transform:uppercase;letter-spacing:0.06em;">HRV</span></div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-cell"><div class="stat-val" style="color:#4ade80;">+12%</div><div class="stat-lbl">HRV vs last week</div><div class="stat-sub" style="color:#4ade80;">Best 7-day run</div></div>
+          <div class="stat-cell"><div class="stat-val" style="color:var(--ink);">7.6h</div><div class="stat-lbl">Avg sleep</div><div class="stat-sub" style="color:var(--amber);">↑ 23min on last week</div></div>
+          <div class="stat-cell"><div class="stat-val" style="color:var(--ink);">76</div><div class="stat-lbl">Avg index</div><div class="stat-sub" style="color:#4ade80;">↑ from 64 last week</div></div>
+          <div class="stat-cell"><div class="stat-val" style="color:var(--warn);">2</div><div class="stat-lbl">Low-output days</div><div class="stat-sub" style="color:#4ade80;">↓ from 4 last week</div></div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border2);border-left:2px solid var(--glow);border-radius:0 10px 10px 0;padding:13px 15px;">
+          <div style="font-family:var(--mono);font-size:9px;color:var(--glow);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:5px;">My Coach pattern</div>
+          <div style="font-size:13px;color:var(--ink2);line-height:1.65;">Nights before <strong style="color:var(--ink);font-weight:500;">22:30 → avg index 81.</strong> Past midnight → 61. Sleep is your highest-leverage variable. Protect it like a training session.</div>
+        </div>
+      </div>
+      <div class="vp" id="dv">
+        <div class="htabs">
+          <div class="htab active" onclick="selHTab(this,'hp-blood')">Blood panel</div>
+          <div class="htab" onclick="selHTab(this,'hp-hormones')">Hormones</div>
+          <div class="htab" onclick="selHTab(this,'hp-body')">Body comp</div>
+          <div class="htab" onclick="selHTab(this,'hp-upload')">Upload</div>
+        </div>
+        <div class="hpanel active" id="hp-blood">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><span style="font-size:12px;color:var(--mid);">Last panel</span><span style="font-family:var(--mono);font-size:11px;color:var(--ink2);">Feb 12, 2026</span></div>
+          <div class="marker-card"><div class="marker-top"><div><div class="marker-name">Ferritin</div><span class="marker-status" style="background:var(--warn-dim);color:var(--warn);border-color:rgba(212,120,74,0.2);">Low — action needed</span></div><div style="text-align:right;"><span class="marker-val-num" style="color:var(--warn);">18</span><span class="marker-unit"> ng/mL</span></div></div><div class="mbar-wrap"><div class="mbar-fill" style="width:22%;background:var(--warn);"></div></div><div class="mrange"><span>0</span><span>Optimal: 80–150</span><span>200</span></div><div class="marker-insight"><strong style="color:var(--ink2);font-weight:400;">My Coach:</strong> Likely driving your chronic afternoon energy dips. Iron + vitamin C at breakfast is your highest-priority intervention right now.</div></div>
+          <div class="marker-card"><div class="marker-top"><div><div class="marker-name">Vitamin D</div><span class="marker-status" style="background:var(--amber-dim);color:var(--amber);border-color:rgba(200,132,58,0.2);">Below optimal</span></div><div style="text-align:right;"><span class="marker-val-num" style="color:var(--amber);">42</span><span class="marker-unit"> nmol/L</span></div></div><div class="mbar-wrap"><div class="mbar-fill" style="width:42%;background:var(--amber);"></div></div><div class="mrange"><span>0</span><span>Optimal: 100–150</span><span>200</span></div><div class="marker-insight"><strong style="color:var(--ink2);font-weight:400;">My Coach:</strong> You're supplementing 4000IU but consistency is 71% over 14 days. Take it with your fattiest meal for 2.5x better absorption.</div></div>
+          <div class="marker-card"><div class="marker-top"><div><div class="marker-name">hsCRP (inflammation)</div><span class="marker-status" style="background:rgba(163,230,53,0.1);color:#a3e635;border-color:rgba(163,230,53,0.25);">Optimal</span></div><div style="text-align:right;"><span class="marker-val-num" style="color:#a3e635;">0.6</span><span class="marker-unit"> mg/L</span></div></div><div class="mbar-wrap"><div class="mbar-fill" style="width:12%;background:#a3e635;"></div></div><div class="mrange"><span>0</span><span>Optimal: &lt;1.0</span><span>5</span></div><div class="marker-insight"><strong style="color:var(--ink2);font-weight:400;">My Coach:</strong> Inflammation well controlled. Your Omega-3 consistency is the likely driver — keep it up.</div></div>
+          <div class="marker-card"><div class="marker-top"><div><div class="marker-name">Omega-3 index</div><span class="marker-status" style="background:var(--amber-dim);color:var(--amber);border-color:rgba(200,132,58,0.2);">Below optimal</span></div><div style="text-align:right;"><span class="marker-val-num" style="color:var(--amber);">4.2</span><span class="marker-unit"> %</span></div></div><div class="mbar-wrap"><div class="mbar-fill" style="width:35%;background:var(--amber);"></div></div><div class="mrange"><span>0%</span><span>Optimal: 8%+</span><span>12%</span></div><div class="marker-insight"><strong style="color:var(--ink2);font-weight:400;">My Coach:</strong> Below the threshold for optimal cognitive function. Skipped Omega-3 4 of 14 days. Consistency matters more than dose.</div></div>
+        </div>
+        <div class="hpanel" id="hp-hormones">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><span style="font-size:12px;color:var(--mid);">Last panel</span><span style="font-family:var(--mono);font-size:11px;color:var(--ink2);">Feb 12, 2026</span></div>
+          <div class="marker-card"><div class="marker-top"><div><div class="marker-name">Testosterone (total)</div><span class="marker-status" style="background:rgba(163,230,53,0.1);color:#a3e635;border-color:rgba(163,230,53,0.25);">Optimal</span></div><div style="text-align:right;"><span class="marker-val-num" style="color:#a3e635;">24.8</span><span class="marker-unit"> nmol/L</span></div></div><div class="mbar-wrap"><div class="mbar-fill" style="width:72%;background:#a3e635;"></div></div><div class="mrange"><span>8</span><span>Optimal: 20–35</span><span>35</span></div><div class="marker-insight"><strong style="color:var(--ink2);font-weight:400;">My Coach:</strong> Strong. Your sleep consistency directly supports this — testosterone is produced primarily in deep sleep.</div></div>
+          <div class="marker-card"><div class="marker-top"><div><div class="marker-name">Cortisol (morning)</div><span class="marker-status" style="background:var(--amber-dim);color:var(--amber);border-color:rgba(200,132,58,0.2);">Elevated</span></div><div style="text-align:right;"><span class="marker-val-num" style="color:var(--amber);">28</span><span class="marker-unit"> nmol/L</span></div></div><div class="mbar-wrap"><div class="mbar-fill" style="width:65%;background:var(--amber);"></div></div><div class="mrange"><span>0</span><span>Optimal: 10–20</span><span>40</span></div><div class="marker-insight"><strong style="color:var(--ink2);font-weight:400;">My Coach:</strong> This explains your Tuesday/Wednesday focus drops. Elevated cortisol + Monday training load = under-recovered nervous system mid-week.</div></div>
+        </div>
+        <div class="hpanel" id="hp-body">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><span style="font-size:12px;color:var(--mid);">Last DEXA scan</span><span style="font-family:var(--mono);font-size:11px;color:var(--ink2);">Jan 28, 2026</span></div>
+          <div class="marker-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><div><div class="marker-name">Body fat</div><span class="marker-status" style="background:rgba(163,230,53,0.1);color:#a3e635;border-color:rgba(163,230,53,0.25);">Athletic range</span></div><div><span class="marker-val-num" style="color:#a3e635;">14.2</span><span class="marker-unit"> %</span></div></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><div class="marker-name">Lean mass</div><div><span class="marker-val-num" style="color:var(--ink);">74.8</span><span class="marker-unit"> kg</span></div></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;"><div><div class="marker-name">Bone density</div><span class="marker-status" style="background:rgba(163,230,53,0.1);color:#a3e635;border-color:rgba(163,230,53,0.25);">Above average</span></div><div><span class="marker-val-num" style="color:#a3e635;">1.24</span><span class="marker-unit"> g/cm²</span></div></div>
+            <div class="marker-insight" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);"><strong style="color:var(--ink2);font-weight:400;">My Coach:</strong> Body comp is strong. HRV trend suggests recovery is keeping pace with training load. Next scan in 8 weeks.</div>
+          </div>
+        </div>
+        <div class="hpanel" id="hp-upload">
+          <div style="background:var(--bg2);border:1px solid var(--border2);border-radius:10px;padding:20px;text-align:center;">
+            <div style="font-family:var(--narrow);font-size:18px;font-weight:700;color:var(--ink);margin-bottom:4px;">Upload new results</div>
+            <div style="font-size:12px;color:var(--mid);margin-bottom:14px;line-height:1.55;">PDF from any provider. My Coach reads it, extracts every marker, and cross-references with your daily data.</div>
+            <button style="padding:10px 24px;background:var(--glow);border-radius:6px;font-family:var(--narrow);font-size:14px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--bg);cursor:pointer;border:none;">Upload PDF</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DEBRIEF -->
+    <div class="screen" id="s-debrief">
+      <div style="font-family:var(--mono);font-size:10px;color:var(--mid);letter-spacing:0.1em;margin-bottom:10px;">Week 11 · Sun Mar 16 → Sat Mar 22</div>
+      <div class="debrief-hero">
+        <div style="flex:1;">
+          <div class="debrief-title">A strong week.<br>One thing to fix.</div>
+          <div class="debrief-index-lbl">Avg Performance Index</div>
+          <div class="debrief-delta">↑ +12pts from last week</div>
+        </div>
+        <div class="debrief-num">76</div>
+      </div>
+      <div class="debrief-body">This was your best week in 6. You trained 4 times, hit your sleep target 5 of 7 nights, and your HRV trended up all week — finishing at 68ms. When you protect your sleep, <strong style="color:var(--ink);font-weight:600;">everything else follows.</strong> Nights before 22:30 averaged an index of 81. The two nights past midnight: 61. That 20-point gap is the whole story.</div>
+      <div class="sec-label">What worked</div>
+      <div class="wins">
+        <div class="win"><div class="win-dot" style="background:#4ade80;"></div><div class="win-txt"><strong style="color:var(--ink);font-weight:500;">4 training sessions</strong> — highest in 5 weeks. Effort scores trended up across the week.</div></div>
+        <div class="win"><div class="win-dot" style="background:#4ade80;"></div><div class="win-txt"><strong style="color:var(--ink);font-weight:500;">Supplement consistency at 84%</strong> — best week yet. Creatine and Omega-3 daily. Magnesium still the weak link.</div></div>
+        <div class="win"><div class="win-dot" style="background:#4ade80;"></div><div class="win-txt"><strong style="color:var(--ink);font-weight:500;">Hydration averaging 2.8L</strong> — up from 2.1L. Energy on high-hydration days: 7.8 vs 5.9 on low days.</div></div>
+      </div>
+      <div class="sec-label">Next week's priority</div>
+      <div class="priority-block">
+        <div class="priority-lbl">Single focus</div>
+        <div class="priority-txt">Magnesium every night, no exceptions. You skipped it 3 of 7 nights and on every skip, next-day HRV came in below 60ms. One supplement, taken consistently, is worth more than any other change right now. That's the data.</div>
+      </div>
+      <button class="share-btn">Share this debrief →</button>
+    </div>
+
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div class="bottomnav">
+    <button class="nav-btn active" id="nav-brief" onclick="goTo('brief')">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>Brief</span>
+    </button>
+    <button class="nav-btn" id="nav-health" onclick="goTo('health')">
+      <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      <span>Health</span>
+    </button>
+    <button class="nav-btn" id="nav-debrief" onclick="goTo('debrief')">
+      <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+      <span>Debrief</span>
+    </button>
+  </div>
+
+</div>
+<script>
+// ── STATE ──────────────────────────────────────────────
+let appData = {
+  oura: null,
+  brief: null,
+  checkinDone: localStorage.getItem('checkin_done') === new Date().toDateString(),
+  checkins: JSON.parse(localStorage.getItem('checkins') || '[]'),
+  chatHistory: [],
+  currentScreen: 'brief',
+  ciData: {}
+}
+
+const STATES = ['Peak','Strong','Moderate','Low','Rest']
+const STATE_COLORS = { Peak:'#4ade80', Strong:'#a3e635', Moderate:'#fb923c', Low:'#ea580c', Rest:'#f87171' }
+
+function stateColor(s) { return STATE_COLORS[s] || '#a3e635' }
+function scoreColor(n) {
+  if(n>=85) return '#4ade80'
+  if(n>=70) return '#a3e635'
+  if(n>=55) return '#fb923c'
+  if(n>=40) return '#ea580c'
+  return '#f87171'
+}
+function getState(n) {
+  if(n>=88) return 'Peak'
+  if(n>=75) return 'Strong'
+  if(n>=60) return 'Moderate'
+  if(n>=45) return 'Low'
+  return 'Rest'
+}
+
+// ── INIT ───────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  updateClock()
+  setInterval(updateClock, 60000)
+  buildTrendChart()
+
+  showScreen('brief')
+  loadBrief()
+})
+
+function updateClock() {
+  const t = new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'})
+  document.getElementById('liveTime').textContent = `Live · ${t}`
+}
+
+// ── SETUP ──────────────────────────────────────────────
+
+
+// ── NAVIGATION ─────────────────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'))
+  document.getElementById('s-'+id).classList.add('active')
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'))
+  const nb = document.getElementById('nav-'+id)
+  if(nb) nb.classList.add('active')
+  appData.currentScreen = id
+}
+
+function goTo(id) {
+  showScreen(id)
+  if(id==='coach' && appData.chatHistory.length===0) initCoach()
+}
+
+// ── OURA DATA ──────────────────────────────────────────
+async function fetchOura() {
+  const r = await fetch('/api/oura')
+  if(!r.ok) throw new Error(`Oura API error: ${r.status}`)
+  return r.json()
+}
+
+async function loadBrief() {
+  document.getElementById('brief-loading').style.display='flex'
+  document.getElementById('brief-content').style.display='none'
+  document.getElementById('briefDate').textContent = new Date().toLocaleDateString('en-US',{weekday:'short',day:'numeric',month:'short'}) + ' · Morning brief'
+
+  try {
+    const data = await fetchOura()
+    appData.oura = {
+      readinessScore: data.readinessScore,
+      sleepScore: data.sleepScore,
+      sleepDuration: data.sleepDuration,
+      sleepEfficiency: data.sleepEfficiency,
+      hrvValue: data.hrvValue,
+      restingHR: data.restingHR,
+      performanceIndex: data.performanceIndex,
+      state: getState(data.performanceIndex)
+    }
+
+    renderBriefData()
+    await generateBrief()
+
+  } catch(e) {
+    console.error(e)
+    document.getElementById('brief-loading').innerHTML = `<div style="font-family:var(--mono);font-size:12px;color:var(--warn);text-align:center;padding:20px;">Could not load Oura data.<br><span style="color:var(--mid);font-size:11px;">Check that OURA_TOKEN is set in Vercel environment variables.</span></div>`
+  }
+}
+
+function renderBriefData() {
+  const d = appData.oura
+  const pi = d.performanceIndex
+  const state = d.state
+  const color = stateColor(state)
+  const circ = 2 * Math.PI * 33
+
+  document.getElementById('piNum').textContent = pi
+  document.getElementById('indexDelta').innerHTML = `<span style="color:#4ade80;">↑ +${Math.max(0,pi-73)}pts</span> · ${pi>=75?'3-day streak':'Building'}`
+
+  const ladder = document.getElementById('stateLadder')
+  ladder.innerHTML = STATES.map(s => `<div class="state-rung${s===state?' active':''}" style="color:${stateColor(s)}">${s}</div>`).join('')
+
+  document.getElementById('batteryVal').innerHTML = `${pi}<span style="font-size:16px;font-weight:600">%</span>`
+  document.getElementById('batteryVal').style.color = color
+  document.getElementById('batteryFill').style.width = pi+'%'
+  document.getElementById('batteryFill').style.background = color
+  document.getElementById('batterySub').textContent = (state==='Peak'||state==='Strong'?'Full output available':state==='Moderate'?'Moderate output':'Recovery day') + ' · Based on sleep + recovery'
+
+  // Sleep ring
+  const sd = (d.sleepScore/100)*circ
+  document.getElementById('sleepRing').setAttribute('stroke-dasharray',`${sd} ${circ}`)
+  document.getElementById('sleepRing').setAttribute('stroke', scoreColor(d.sleepScore))
+  document.getElementById('sleepNum').textContent = d.sleepScore
+  document.getElementById('sleepNum').style.color = scoreColor(d.sleepScore)
+  document.getElementById('sleepSub').textContent = `${d.sleepDuration}h · ${d.sleepEfficiency}% eff`
+
+  // Recovery ring
+  const rd = (d.readinessScore/100)*circ
+  document.getElementById('recoveryRing').setAttribute('stroke-dasharray',`${rd} ${circ}`)
+  document.getElementById('recoveryRing').setAttribute('stroke', scoreColor(d.readinessScore))
+  document.getElementById('recoveryNum').textContent = d.readinessScore
+  document.getElementById('recoveryNum').style.color = scoreColor(d.readinessScore)
+  document.getElementById('recoverySub').textContent = `HRV ${d.hrvValue}ms · ${d.restingHR}bpm`
+
+  // Check-in button state
+  if(appData.checkinDone) {
+    const btn = document.getElementById('checkinBtn')
+    btn.classList.remove('pending')
+    btn.querySelector('svg').style.stroke = 'var(--mid)'
+    btn.querySelector('span').textContent = 'Done'
+    btn.querySelector('span').style.color = 'var(--mid)'
+    const lbl = document.getElementById('checkinPendingLbl')
+    if(lbl) lbl.remove()
+  }
+
+  document.getElementById('brief-loading').style.display='none'
+  document.getElementById('brief-content').style.display='block'
+}
+
+// ── AI BRIEF ───────────────────────────────────────────
+async function generateBrief() {
+  const d = appData.oura
+  const prompt = `You are My Coach inside the My Lab health app. Direct, data-driven, speaks like a high-performance coach.
+
+Today's data:
+- Performance Index: ${d.performanceIndex}/100 (${d.state})
+- Readiness: ${d.readinessScore}/100
+- Sleep: ${d.sleepScore}/100 (${d.sleepDuration}hrs, ${d.sleepEfficiency}% efficiency)
+- HRV: ${d.hrvValue}ms
+
+Respond ONLY with a JSON object, no markdown:
+{
+  "message": "2-3 sentence personal morning message. Reference actual numbers. Be direct.",
+  "commands": [
+    {"source":"Battery","title":"SHORT TITLE CAPS","description":"1-2 sentences specific to their score.","tag":"High output","tagColor":"#a3e635"},
+    {"source":"Recovery","title":"SHORT TITLE CAPS","description":"The #1 thing for better recovery. Reference readiness score.","tag":"Recovery","tagColor":"#fb923c"},
+    {"source":"Sleep","title":"SHORT TITLE CAPS","description":"The #1 thing for better sleep tonight. Reference sleep score.","tag":"Sleep","tagColor":"#60a5fa"}
+  ]
+}`
+
+  try {
+    const res = await callClaude([{role:'user',content:prompt}])
+    const clean = res.replace(/```json|```/g,'').trim()
+    appData.brief = JSON.parse(clean)
+    renderBriefAI()
+  } catch(e) {
+    document.getElementById('coachMessage').textContent = `Your Performance Index is ${appData.oura.performanceIndex} today. Sleep at ${appData.oura.sleepScore}, recovery at ${appData.oura.readinessScore}. HRV: ${appData.oura.hrvValue}ms.`
+    document.getElementById('commandsList').innerHTML = ''
+  }
+}
+
+function renderBriefAI() {
+  const b = appData.brief
+  document.getElementById('coachMessage').textContent = b.message
+
+  const list = document.getElementById('commandsList')
+  list.innerHTML = b.commands.map((cmd,i) => `
+    <div class="cmd" ${i===b.commands.length-1?'style="border-bottom:1px solid var(--border);margin-bottom:14px;"':''}>
+      <div class="cmd-n-block">
+        <span class="cmd-n">0${i+1}</span>
+        <span class="cmd-src">${cmd.source}</span>
+      </div>
+      <div>
+        <div class="cmd-t">${cmd.title}</div>
+        <div class="cmd-d">${cmd.description}</div>
+        <span class="tag" style="background:${cmd.tagColor}18;color:${cmd.tagColor};border-color:${cmd.tagColor}33;">${cmd.tag}</span>
+      </div>
+    </div>
+  `).join('')
+}
+
+// ── ANTHROPIC ──────────────────────────────────────────
+async function callClaude(messages, system, max_tokens=800) {
+  const res = await fetch('/api/coach', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ messages, system, max_tokens })
+  })
+  if(!res.ok) throw new Error('Coach API error')
+  const data = await res.json()
+  return data.text || ''
+}
+
+// ── COACH CHAT ─────────────────────────────────────────
+function initCoach() {
+  const d = appData.oura
+  const intro = d
+    ? `Morning. Index is ${d.performanceIndex} — ${d.state.toLowerCase()} day. HRV at ${d.hrvValue}ms, sleep ${d.sleepScore}/100. You're ${d.performanceIndex>=75?'cleared for full output':'in recovery mode'}. What do you want to know?`
+    : `My Coach is ready. Load your brief first to give me your data, or ask me anything.`
+  appendCoachMsg(intro)
+}
+
+function appendCoachMsg(text) {
+  const msgs = document.getElementById('chatMsgs')
+  const el = document.createElement('div')
+  el.className = 'msg-coach'
+  el.innerHTML = `<div class="coach-from"><div class="coach-dot"></div>My Coach</div><p>${text.replace(/\*\*(.*?)\*\*/g,'<strong style="color:var(--ink);font-weight:500">$1</strong>')}</p>`
+  msgs.appendChild(el)
+  msgs.scrollTop = msgs.scrollHeight
+  appData.chatHistory.push({role:'assistant',content:text})
+}
+
+function appendUserMsg(text) {
+  const msgs = document.getElementById('chatMsgs')
+  const el = document.createElement('div')
+  el.className = 'msg-user'
+  el.innerHTML = `<p>${text}</p>`
+  msgs.appendChild(el)
+  msgs.scrollTop = msgs.scrollHeight
+  appData.chatHistory.push({role:'user',content:text})
+}
+
+async function sendChat() {
+  const input = document.getElementById('chatInput')
+  const text = input.value.trim()
+  if(!text) return
+  input.value = ''
+  appendUserMsg(text)
+
+  const msgs = document.getElementById('chatMsgs')
+  const thinking = document.createElement('div')
+  thinking.className = 'thinking'
+  thinking.textContent = 'Thinking...'
+  msgs.appendChild(thinking)
+  msgs.scrollTop = msgs.scrollHeight
+
+  try {
+    const system = appData.oura
+      ? `You are My Coach in the My Lab health app. Direct, data-driven, performance coach. Today's data: Performance Index ${appData.oura.performanceIndex} (${appData.oura.state}), Readiness ${appData.oura.readinessScore}, Sleep ${appData.oura.sleepScore} (${appData.oura.sleepDuration}hrs), HRV ${appData.oura.hrvValue}ms. Keep responses under 3 sentences unless detail is genuinely needed. Reference actual numbers. Never give generic advice.`
+      : `You are My Coach in the My Lab health app. Direct, data-driven performance coach.`
+
+    const reply = await callClaude(appData.chatHistory, system)
+    thinking.remove()
+    appendCoachMsg(reply)
+  } catch(e) {
+    thinking.remove()
+    appendCoachMsg('Something went wrong. Check your Anthropic API key and try again.')
+  }
+}
+
+// ── CHECK-IN ───────────────────────────────────────────
+let ciStep = 0; const ciTotal = 6
+
+function buildPips() {
+  const p = document.getElementById('ciProgress')
+  p.innerHTML = ''
+  for(let i=0;i<ciTotal;i++) {
+    const d = document.createElement('div')
+    d.className = 'pip' + (i<ciStep?' done':i===ciStep?' cur':'')
+    p.appendChild(d)
+  }
+}
+buildPips()
+
+function ciNext(step, data) {
+  Object.assign(appData.ciData, data)
+  document.getElementById('ci-'+step).classList.remove('active')
+  ciStep = step + 1
+  if(ciStep < ciTotal) {
+    document.getElementById('ci-'+ciStep).classList.add('active')
+    buildPips()
+  } else {
+    ciDone()
+  }
+}
+
+async function ciDone() {
+  document.getElementById('ci-5').classList.remove('active')
+  document.getElementById('ci-done').classList.add('active')
+  document.querySelectorAll('#ciProgress .pip').forEach(p=>p.className='pip done')
+
+  const entry = { ...appData.ciData, timestamp: new Date().toISOString() }
+  appData.checkins.push(entry)
+  localStorage.setItem('checkins', JSON.stringify(appData.checkins))
+  localStorage.setItem('checkin_done', new Date().toDateString())
+  appData.checkinDone = true
+
+  const dayNum = appData.checkins.length
+  document.getElementById('ciDayLbl').textContent = `Check-in complete · Day ${dayNum}`
+
+  try {
+    const d = appData.oura
+    const prompt = `Brief insight (2-3 sentences) for someone who just checked in. Their data: ${JSON.stringify({...entry, oura: d})}. Reference their actual inputs. Note one specific pattern or flag if anything stands out.`
+    const insight = await callClaude([{role:'user',content:prompt}])
+    document.getElementById('ciInsightTxt').textContent = insight
+  } catch(e) {
+    document.getElementById('ciInsightTxt').textContent = `Day ${dayNum} logged. My Coach will factor this into tomorrow's brief.`
+  }
+}
+
+function selOpt(el) {
+  el.closest('.opts').querySelectorAll('.opt').forEach(o=>{
+    o.classList.remove('sel')
+    o.querySelector('svg').style.display='none'
+  })
+  el.classList.add('sel')
+  el.querySelector('svg').style.display='block'
+}
+
+function selVal(step) {
+  const sel = document.querySelector(`#ci-${step} .opt.sel .opt-lbl`)
+  return sel ? sel.textContent : ''
+}
+
+function selTap(el, group) {
+  el.closest('.tap-grid').querySelectorAll('.tap').forEach(t=>t.classList.remove('sel'))
+  el.classList.add('sel')
+}
+
+function tapVal(group) {
+  const s = document.querySelector(`.tap.sel .tap-lbl`)
+  return s ? s.textContent : ''
+}
+
+// ── HEALTH TABS ────────────────────────────────────────
+function selView(btn, id) {
+  document.querySelectorAll('.vtog').forEach(b=>b.classList.remove('active'))
+  document.querySelectorAll('.vp').forEach(p=>p.classList.remove('active'))
+  btn.classList.add('active')
+  document.getElementById(id).classList.add('active')
+}
+
+function selHTab(el, id) {
+  document.querySelectorAll('.htab').forEach(t=>t.classList.remove('active'))
+  document.querySelectorAll('.hpanel').forEach(p=>p.classList.remove('active'))
+  el.classList.add('active')
+  document.getElementById(id).classList.add('active')
+}
+
+function selTTab(el) {
+  document.querySelectorAll('.ttab').forEach(t=>t.classList.remove('active'))
+  el.classList.add('active')
+}
+
+// ── TREND CHART ────────────────────────────────────────
+function buildTrendChart() {
+  const scores = [62,58,71,55,79,73,68,84]
+  const days = ['W','T','F','S','S','M','T','Now']
+  const max = Math.max(...scores)
+  const bars = document.getElementById('trendBars')
+  const daysEl = document.getElementById('trendDays')
+  if(!bars) return
+  scores.forEach((s,i)=>{
+    const now = i===scores.length-1
+    const h = Math.round((s/max)*68)
+    const c = now?'#e8521a':s>=75?'rgba(232,82,26,0.45)':s>=60?'rgba(232,82,26,0.22)':'rgba(232,82,26,0.1)'
+    const col = document.createElement('div')
+    col.className='bcol'
+    col.innerHTML=`<span class="bnum" style="color:${now?'var(--glow)':'var(--faint)'}">${s}</span><div class="bbar" style="height:${h}px;background:${c}"></div>`
+    bars.appendChild(col)
+    const d = document.createElement('span')
+    d.style.cssText=`font-family:var(--mono);font-size:8px;color:${now?'var(--glow)':'var(--faint)'}`
+    d.textContent=days[i]
+    daysEl.appendChild(d)
+  })
+}
+
+// ── UTILS ──────────────────────────────────────────────
+
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+[build]
+  functions = "functions"
+  publish = "."
+
+[[redirects]]
+  from = "/api/oura"
+  to = "/.netlify/functions/oura"
+  status = 200
+
+[[redirects]]
+  from = "/api/coach"
+  to = "/.netlify/functions/coach"
+  status = 200
